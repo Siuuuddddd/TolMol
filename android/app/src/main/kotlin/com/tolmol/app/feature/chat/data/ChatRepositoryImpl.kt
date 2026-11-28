@@ -16,7 +16,9 @@ class ChatRepositoryImpl(private val api: ChatApi, private val socket: LiveSocke
         socket.json.decodeFromJsonElement<MessageDto>(socket.command("chat.send", "threadId" to id, "clientId" to clientId, "body" to text)).toDomain()
     }
 
-    private fun ConversationDto.toDomain() = Conversation(id, listing, buyer, seller, writable)
+    private fun ConversationDto.toDomain() = Conversation(id, listing, buyer, seller, writable,counterpartName,
+        lot?.let {ChatLot(it.id,it.title,it.category,it.startingRate.content,it.status,it.deadline,it.weight.content,it.imageKey,it.coverPhotoUrl)},
+        lastMessage?.toDomain(),canViewDeal)
     private fun MessageDto.toDomain() = Message(id, threadId, sender, body, sentAt)
 
     private suspend fun <T> request(action: suspend () -> T): T = try { action() }

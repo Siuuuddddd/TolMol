@@ -56,7 +56,7 @@ fun DealsScreen(vm: DealsViewModel, user: String, seller: Boolean, open: (String
 }
 
 @Composable
-fun DealScreen(vm: DealViewModel, id: String, user: String) {
+fun DealScreen(vm: DealViewModel, id: String, user: String, messages:(()->Unit)?=null) {
     val state by vm.state.collectAsStateWithLifecycle()
     var input by rememberSaveable { mutableStateOf("") }
     var confirmCancel by remember { mutableStateOf(false) }
@@ -70,6 +70,7 @@ fun DealScreen(vm: DealViewModel, id: String, user: String) {
         if(deal!=null) ScrapPhotoGallery(deal.imageKey,deal.category,Modifier.fillMaxWidth(),photoUrls=deal.photoUrls)
         ScreenFeedback(state) { vm.refresh(id) }
         if (deal != null) {
+            messages?.let { TextButton(it) { Text("Messages") } }
             BrickCard(Modifier.fillMaxWidth()) {
             Text(deal.state.name.label(), style = MaterialTheme.typography.titleLarge,
                 color=when(deal.state) {DealState.COMPLETED->GameColors.Green;DealState.WEIGHT_DISPUTE->GameColors.RedShadow;else->GameColors.Navy})

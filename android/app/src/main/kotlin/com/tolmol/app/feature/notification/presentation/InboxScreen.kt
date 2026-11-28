@@ -21,7 +21,7 @@ class NotificationViewModel(private val inbox: NotificationUseCase) : ScreenView
 }
 
 @Composable
-fun InboxScreen(vm: NotificationViewModel) {
+fun InboxScreen(vm: NotificationViewModel, openChat:((String)->Unit)?=null) {
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(vm) {
         vm.refresh()
@@ -34,6 +34,7 @@ fun InboxScreen(vm: NotificationViewModel) {
         for (alert in state.value.orEmpty()) {
             if (alert.read) BrickCard { Text(alert.type.replace('.', '_').label()) }
             else RowCard(alert.type.replace('.', '_').label(), "Unread · Tap to mark read") { vm.read(alert.eventId) }
+            if(alert.type=="chat.message" && openChat!=null) TextButton({openChat(alert.aggregate)}) {Text("Open conversation")}
         }
         if (state.value.orEmpty().size >= 100) TextButton({ vm.more() }, enabled = !state.loading) { Text("Load more") }
     }

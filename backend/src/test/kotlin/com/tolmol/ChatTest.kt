@@ -48,6 +48,12 @@ class ChatTest : SocketFixture() {
             assertEquals("ack",inbox.poll(8,TimeUnit.SECONDS)?.path("type")?.asText())
             val message = chat.history(seller,thread.id,null).single()
             assertEquals("Pickup today?",message.body)
+            val overview=chat.overview(seller,thread.id)
+            assertEquals(thread.listing,overview.lot.id)
+            assertFalse(overview.counterpartName.isBlank())
+            assertEquals(message,overview.lastMessage)
+            assertTrue(overview.writable)
+            assertThrows(ConversationUnavailableException::class.java) {chat.overview(UUID.randomUUID(),thread.id)}
             assertEquals(message,chat.history(buyer,thread.id,0).single())
             assertThrows(ConversationUnavailableException::class.java) { chat.history(UUID.randomUUID(),thread.id,null) }
             relay.publishChat()

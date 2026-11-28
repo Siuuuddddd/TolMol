@@ -19,11 +19,12 @@ val LocalPushedScreen = staticCompositionLocalOf { false }
 val LocalBackNavigation = staticCompositionLocalOf<BackNavigation?> { null }
 
 @Composable
-fun BrickTopBar(title: String,back: () -> Unit,actions: @Composable RowScope.() -> Unit = {}) {
+fun BrickTopBar(title: String,back: () -> Unit,titleContent:(@Composable ()->Unit)?=null,actions: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.fillMaxWidth().heightIn(min=GameDimens.Toolbar).padding(horizontal=GameDimens.SmallGap),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(GameDimens.SmallGap)) {
         IconButton(back,Modifier.size(48.dp).border(GameDimens.Border,GameColors.Navy,CircleShape)) {NativeIcon(R.drawable.ic_ui_back,"Back")}
-        Text(title,Modifier.weight(1f),style=MaterialTheme.typography.headlineSmall,color=GameColors.Navy)
+        if(titleContent==null) Text(title,Modifier.weight(1f),style=MaterialTheme.typography.headlineSmall,color=GameColors.Navy)
+        else Box(Modifier.weight(1f)) {titleContent()}
         actions()
     }
 }

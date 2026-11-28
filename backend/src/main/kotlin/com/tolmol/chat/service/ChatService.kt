@@ -9,7 +9,17 @@ import java.time.Instant
 import java.util.UUID
 
 @Service
-class ChatService(private val store: ChatStore,private val market: MarketplaceService,private val bidding: BiddingService) {
+class ChatService(private val store: ChatStore,private val market: MarketplaceService,private val bidding: BiddingService,
+    private val users: com.tolmol.user.service.AuthService,
+    private val photos: com.tolmol.marketplace.service.ListingPhotoService) {
+    fun overview(user: UUID,id: UUID): ConversationInfo {
+        val thread=participant(user,id)
+        val lot=market.listing(thread.listing)
+        val winner=if(lot.status=="OPEN") null else bidding.winningBuyer(lot.id)
+        return ConversationInfo(thread,writable(thread),users.display(if(user==thread.seller) thread.buyer else thread.seller).first,
+            lot,store.history(id,null).lastOrNull(),photos.list(lot.id).firstOrNull()?.id,
+            winner!=null && (user==thread.seller || user==winner))
+    }
     fun mine(user: UUID,after: UUID?,limit: Int): List<Conversation> {
         require(limit in 1..100) { "Limit must be 1–100" }
         return store.mine(user,after,limit)
@@ -51,3 +61,6 @@ class ChatService(private val store: ChatStore,private val market: MarketplaceSe
         return store.history(id,after)
     }
 }
+
+data class ConversationInfo(val thread:Conversation,val writable:Boolean,val counterpartName:String,
+    val lot:com.tolmol.marketplace.domain.model.Listing,val lastMessage:Message?,val coverPhotoId:UUID?,val canViewDeal:Boolean)

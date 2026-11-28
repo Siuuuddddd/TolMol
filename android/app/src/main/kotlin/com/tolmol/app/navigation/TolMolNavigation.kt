@@ -138,7 +138,7 @@ private fun MarketplaceNavigation(account: Account, role: Role, changeRole: (() 
         MarketplaceBottomBar((stack.firstOrNull() as? Home)?.tab ?: MarketplaceTab.DISCOVER,navigate)
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            if(stack.size>1 && stack.lastOrNull() !is AuctionRoute) {
+            if(stack.size>1 && stack.lastOrNull() !is AuctionRoute && stack.lastOrNull() !is ChatRoute) {
                 val title=when(val destination=stack.lastOrNull()) {
                     is Home -> destination.tab.title
                     ProfileRoute -> "Profile"
@@ -195,7 +195,7 @@ private fun MarketplaceNavigation(account: Account, role: Role, changeRole: (() 
                                 stack.add(OffersRoute(it.id, it.category, it.status, it.deadline))
                             }
                             MarketplaceTab.CHAT -> ConversationsScreen(koinViewModel(), account.id, null) { stack.add(ChatRoute(it.id)) }
-                            MarketplaceTab.ALERTS -> InboxScreen(koinViewModel())
+                            MarketplaceTab.ALERTS -> InboxScreen(koinViewModel()) { stack.add(ChatRoute(it)) }
                             MarketplaceTab.DEALS -> DealsScreen(koinViewModel(), account.id, role == Role.SELLER) { stack.add(DealRoute(it)) }
                         }
                     }
@@ -222,7 +222,11 @@ private fun MarketplaceNavigation(account: Account, role: Role, changeRole: (() 
                     entry<ConversationsRoute> { route ->
                         ConversationsScreen(koinViewModel(), account.id, route.listing) { stack.add(ChatRoute(it.id)) }
                     }
-                    entry<ChatRoute> { ChatThreadScreen(koinViewModel(), it.id, account.id) }
+                    entry<ChatRoute> { route -> ChatThreadScreen(koinViewModel(), route.id, account.id,
+                        viewLot={ thread -> thread.lot?.let { lot ->
+                            if(account.id==thread.seller) stack.add(OffersRoute(lot.id,lot.category,lot.status,lot.deadline))
+                            else stack.add(AuctionRoute(lot.id,lot.category,lot.weight,lot.startingRate,lot.deadline))
+                        } },viewDeal={ thread -> stack.add(DealRoute(thread.listing)) }) }
                     entry<OpenChatRoute> { route ->
                         val vm: OpenChatViewModel = koinViewModel()
                         val state by vm.state.collectAsStateWithLifecycle()
@@ -230,7 +234,7 @@ private fun MarketplaceNavigation(account: Account, role: Role, changeRole: (() 
                         LaunchedEffect(state.value) { state.value?.let { stack[stack.lastIndex] = ChatRoute(it.id) } }
                         Screen("Opening conversation") { ScreenFeedback(state) { vm.open(route.listing) } }
                     }
-                    entry<DealRoute> { DealScreen(koinViewModel(), it.id, account.id) }
+                    entry<DealRoute> { route -> DealScreen(koinViewModel(), route.id, account.id) { stack.add(ConversationsRoute(route.id)) } }
                 },
             )
             }
