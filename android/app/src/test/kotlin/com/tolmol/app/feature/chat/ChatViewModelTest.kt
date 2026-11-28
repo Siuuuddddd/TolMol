@@ -64,4 +64,17 @@ class ChatViewModelTest {
         assertEquals(source.stored,vm.state.value.messages)
         assertFalse(vm.state.value.olderAvailable)
     }
+    @Test fun incomingDemoReplyMergesAfterSendAndReconnectWithoutDuplicates()=check {source,vm ->
+        vm.send("thread","Is this still available?");runCurrent()
+        val reply=Message(2,"thread","seller","Yes, bidding is open.","2026-11-29T10:00:01Z")
+        source.stored+=reply
+        source.live.emit(LiveUpdate.Event("reply","chat.message","thread",mapOf("messageId" to "2")));runCurrent()
+        assertEquals(reply,vm.state.value.messages.last())
+        assertEquals("seller",vm.state.value.messages.last().sender)
+        source.live.emit(LiveUpdate.Disconnected);runCurrent();assertTrue(vm.state.value.reconnecting)
+        source.live.emit(LiveUpdate.Connected);runCurrent()
+        source.live.emit(LiveUpdate.Event("reply","chat.message","thread",mapOf("messageId" to "2")));runCurrent()
+        assertFalse(vm.state.value.reconnecting)
+        assertEquals(listOf(1L,2L),vm.state.value.messages.map {it.id})
+    }
 }
