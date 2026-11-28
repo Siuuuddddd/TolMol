@@ -10,6 +10,19 @@ class ProfileTest : MarketFixture() {
     @Autowired lateinit var profiles: ProfileService
     @Autowired lateinit var http: TestRestTemplate
     @Autowired lateinit var issuer: TokenIssuer
+    @Autowired lateinit var databases: com.tolmol.platform.infra.config.Databases
+    @Test fun publicSellerNameUsesProfileWithoutExposingEmailPrefix() {
+        val owner=user(Role.SELLER)
+        val listing=lot(owner)
+        for (name in listOf("TolMol member","   ")) {
+            databases.users.sql.sql("update account_profiles set name=? where user_id=?").params(name,owner).update()
+            assertEquals("TolMol member",market.describe(owner,listing.id).sellerName)
+        }
+        databases.users.sql.sql("delete from account_profiles where user_id=?").param(owner).update()
+        assertEquals("TolMol member",market.describe(owner,listing.id).sellerName)
+        profiles.update(owner,"Paper Recycler","")
+        assertEquals("Paper Recycler",market.describe(owner,listing.id).sellerName)
+    }
     @Test fun ownProfileUpdatesWithoutAffectingOtherAccountsOrExistingListings() {
         val owner=user(Role.SELLER);val stranger=user(Role.SELLER);val original=profiles.get(stranger)
         val listing=lot(owner)

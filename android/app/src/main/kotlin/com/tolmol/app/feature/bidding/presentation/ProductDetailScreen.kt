@@ -110,7 +110,7 @@ fun BiddingScreen(vm: BiddingViewModel, id: String, category: String, weight: St
                     Column(Modifier.weight(1f)) {
                         Text(lot?.sellerDisplayName ?: "Loading seller…",style=MaterialTheme.typography.bodyMedium,fontWeight=FontWeight.Bold,
                             maxLines=2,overflow=TextOverflow.Ellipsis)
-                        Text(member?.let {"Member since $it"} ?: "TolMol member",style=MaterialTheme.typography.labelSmall,
+                        if(member!=null) Text("Member since $member",style=MaterialTheme.typography.labelSmall,
                             color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=2,overflow=TextOverflow.Ellipsis)
                     }
                     if(openChat!=null) OutlinedButton(openChat,shape=RoundedCornerShape(24.dp),contentPadding=PaddingValues(horizontal=14.dp)) {Text("Message",style=MaterialTheme.typography.labelMedium)}
@@ -206,7 +206,8 @@ fun BiddingScreen(vm: BiddingViewModel, id: String, category: String, weight: St
 
 @Composable
 private fun DetailToolbarButton(icon: Int,label: String,click: ()->Unit) {
-    IconButton(click,Modifier.padding(2.dp).size(40.dp).background(GameColors.Tile,CircleShape)) {NativeIcon(icon,label)}
+    IconButton(click,Modifier.padding(2.dp).size(40.dp).background(GameColors.Tile,CircleShape),
+        colors=IconButtonDefaults.iconButtonColors(contentColor=GameColors.Yellow)) {NativeIcon(icon,label)}
 }
 @Composable
 private fun DetailFact(label: String,value: String) {
