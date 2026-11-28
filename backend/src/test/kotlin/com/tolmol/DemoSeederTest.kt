@@ -62,9 +62,19 @@ class DemoSeederTest : BackendTest() {
         }
         assertEquals(3L,db.marketplace.sql.sql("select count(*) from deals where buyer=?").param(buyer).query(Long::class.java).single())
         val unrelated=auth.register("retained-${UUID.randomUUID()}@example.org","unrelated-password",setOf(Role.BUYER))
+        val seller=db.users.sql.sql("select id from accounts where email='demo.user01@tolmol.demo'").query(UUID::class.java).single()
+        val openLot=db.marketplace.sql.sql("select id from listings where seller=? and status='OPEN' limit 1").param(seller).query(UUID::class.java).single()
+        val thread=chat.open(buyer,openLot)
+        val source=chat.send(buyer,thread.id,"hi",UUID.randomUUID())
+        chat.send(seller,thread.id,"Hello!",UUID.randomUUID(),isDemoReply=true)
+        db.chat.sql.sql("insert into demo_reply_job(source_id,thread_id,replier,due_at) values(?,?,?,now())").params(source.id,thread.id,seller).update()
         seed.reset()
         assertEquals(setOf(Role.BUYER),auth.roles(unrelated))
         assertEquals(0L,db.users.sql.sql("select count(*) from accounts where email like '%@tolmol.demo'").query(Long::class.java).single())
+        assertEquals(0L,db.chat.sql.sql("select count(*) from messages where thread_id=?").param(thread.id).query(Long::class.java).single())
+        assertEquals(0L,db.chat.sql.sql("select count(*) from demo_reply_job where thread_id=?").param(thread.id).query(Long::class.java).single())
+        assertEquals(30L,db.chat.sql.sql("select count(*) from demo_reply_template").query(Long::class.java).single())
         seed.seed()
     }
+    @Autowired lateinit var chat: com.tolmol.chat.service.ChatService
 }

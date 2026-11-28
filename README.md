@@ -169,6 +169,20 @@ The Android app includes optimized product photos in `android/app/src/main/res/d
 
 ## DEMO DATA (local only)
 
+Demo chat auto-replies start with the `demo` Spring profile. Normal startup leaves them disabled; `prod` and `production` profiles always disable the worker, even with an explicit enabled flag. **Never enable demo features in production.** Only participants whose account email ends in `@tolmol.demo` can reply automatically; real users are never impersonated. By default, messages sent by demo accounts do not trigger replies: use a real local account to message a demo seller or buyer.
+
+Flyway seeds exactly 30 global templates shared by every demo user, including buyer replies. They cover greetings, availability, price, weight, pickup, condition, bids, negotiation, payment, timing, thanks, weight disagreements and fallback replies. Matching uses local word/phrase scores, random tie-breaking and thread-level repeat avoidance. Replies use the existing chat persistence, outbox, Redis history, Kafka, WebSocket and notification path, with no AI calls or UI bot label.
+
+| Property | Default | Purpose |
+|---|---|---|
+| `tolmol.demo.autoreply.enabled` | `true` with `demo`, otherwise `false` | Explicitly enable or disable the worker outside production profiles |
+| `tolmol.demo.autoreply.delay-ms-min` | `700` | Minimum non-blocking reply delay |
+| `tolmol.demo.autoreply.delay-ms-max` | `1500` | Maximum reply delay; live event transport adds some latency |
+| `tolmol.demo.autoreply.max-per-thread-per-minute` | `10` | Rolling per-thread reply cap; excess triggers are skipped |
+| `tolmol.demo.autoreply.allow-demo-sender` | `false` | Opt in to demo-to-demo replies for a presentation; automated replies never trigger another reply |
+
+For demo-to-demo testing, add `--tolmol.demo.autoreply.allow-demo-sender=true` alongside the demo profile. Write permissions and the winning-thread rule still apply at delivery time. A unique persisted job and deterministic client key cap each incoming message at one reply. Replies have a storage-only `is_demo_reply` flag. Demo reset removes their conversations, reply messages and cascading reply jobs; shared templates remain available without being reseeded or duplicated.
+
 Stop a running backend first. With Docker infrastructure running, start from backend/:
 
 ```powershell

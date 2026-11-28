@@ -34,7 +34,9 @@ abstract class SocketFixture : AuctionFixture() {
     }
 }
 class ChatTest : SocketFixture() {
+    @Autowired(required=false) var demoReplies: com.tolmol.chat.service.DemoAutoReplyService?=null
     @Test fun authenticatedSocketPersistsPrivateMessages() {
+        assertNull(demoReplies,"Demo replies must not be enabled by normal startup or tests")
         val seller = user(Role.SELLER)
         val buyer = user(Role.BUYER)
         val thread = chat.open(buyer,lot(seller).id)

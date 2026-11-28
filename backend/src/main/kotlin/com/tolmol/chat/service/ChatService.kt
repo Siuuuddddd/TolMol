@@ -49,11 +49,11 @@ class ChatService(private val store: ChatStore,private val market: MarketplaceSe
             else -> false
         }
     }
-    fun send(user: UUID,id: UUID,body: String,clientId: UUID): Message {
+    fun send(user: UUID,id: UUID,body: String,clientId: UUID,isDemoReply:Boolean=false): Message {
         require(body.isNotBlank() && body.length<=4000) { "Message must contain 1–4000 characters" }
         val thread = participant(user,id)
         if (!writable(thread)) throw ChatClosedException()
-        return store.send(thread,user,body.trim(),clientId)
+        return store.send(thread,user,body.trim(),clientId,isDemoReply)
     }
     fun history(user: UUID,id: UUID,after: Long?): List<Message> {
         participant(user,id)

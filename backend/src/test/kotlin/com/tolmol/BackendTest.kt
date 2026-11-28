@@ -6,6 +6,8 @@ import org.springframework.test.context.DynamicPropertySource
 import org.testcontainers.containers.PostgreSQLContainer
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+// Each context owns its WebSocket sessions; cached Kafka consumers must not steal another context's alerts.
+@org.springframework.test.annotation.DirtiesContext(classMode=org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
 abstract class BackendTest {
     companion object {
         private val redis = org.testcontainers.containers.GenericContainer("redis:7").apply { withExposedPorts(6379); start() }
