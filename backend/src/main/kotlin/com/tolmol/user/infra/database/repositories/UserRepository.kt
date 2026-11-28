@@ -19,7 +19,7 @@ class UserRepository(private val db: Databases, private val cache: com.tolmol.us
         try {
             db.users.transactions.execute {
                 db.users.sql.sql("insert into accounts(id,email,password_hash,roles) values(?,?,?,?)").params(account.id,account.email,account.passwordHash,account.roles.joinToString(",")).update()
-                if (name != null) db.users.sql.sql("insert into account_profiles(user_id,name) values(?,?)").params(account.id,name).update()
+                db.users.sql.sql("insert into account_profiles(user_id,name) values(?,?)").params(account.id,name?.takeIf { it.isNotBlank() } ?: "sid").update()
             }
         } catch (e: DuplicateKeyException) { throw EmailTakenException() }
     }
@@ -35,7 +35,7 @@ class UserRepository(private val db: Databases, private val cache: com.tolmol.us
                 val id = UUID.randomUUID()
                 db.users.sql.sql("insert into accounts(id,email,password_hash,roles) values(?,?,?,?)")
                     .params(id,identity.email,passwordHash,"BUYER,SELLER").update()
-                db.users.sql.sql("insert into account_profiles(user_id,name) values(?,?)").params(id,identity.name).update()
+                db.users.sql.sql("insert into account_profiles(user_id,name) values(?,?)").params(id,identity.name.takeIf { it.isNotBlank() } ?: "sid").update()
                 db.users.sql.sql("insert into social_identities(provider,subject,user_id) values(?,?,?)")
                     .params(identity.provider,identity.subject,id).update()
                 id
@@ -62,13 +62,13 @@ class UserRepository(private val db: Databases, private val cache: com.tolmol.us
         db.users.sql.sql("update accounts set google_subject=?,email_verified=true where id=?")
             .params(identity.subject,account.first).update()
         db.users.sql.sql("insert into account_profiles(user_id,name) values(?,?) on conflict(user_id) do nothing")
-            .params(account.first,identity.name).update()
+            .params(account.first,identity.name.takeIf { it.isNotBlank() } ?: "sid").update()
         db.users.sql.sql("insert into social_identities(provider,subject,user_id) values('GOOGLE',?,?) on conflict(provider,subject) do nothing")
             .params(identity.subject,account.first).update()
         account.first
     }!!
 
-    override fun display(id: UUID): Pair<String,java.time.Instant?> = db.users.sql.sql("""select coalesce(p.name,'TolMol member') as name,a.joined_at
+    override fun display(id: UUID): Pair<String,java.time.Instant?> = db.users.sql.sql("""select coalesce(nullif(nullif(trim(p.name),''),'TolMol member'),split_part(a.email,'@',1)) as name,a.joined_at
         from accounts a left join account_profiles p on p.user_id=a.id where a.id=?""").param(id)
         .query { row,_ -> row.getString("name") to row.getTimestamp("joined_at")?.toInstant() }.optional().orElse("TolMol member" to null)
     override fun find(email: String) = db.users.sql.sql("select * from accounts where email=?").param(email)

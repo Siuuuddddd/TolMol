@@ -209,3 +209,8 @@ JPEG, PNG and WebP inputs are verified by signature and decoded, then re-encoded
 Set `tolmol.storage.photos-dir` (environment `TOLMOL_STORAGE_PHOTOS_DIR`) to change the default `./data/photos`. Compose mounts a persistent local `listing-photos` volume at `/data/photos`. Relisting references the same sanitized files. Deleting listing/photo metadata queues unreferenced files for removal by a one-minute cleanup job. Back up this directory together with the marketplace database.
 
 Android resolves photo URLs against `BuildConfig.REST_URL`, using `http://10.0.2.2:8080/` for the emulator's local host API. Coil reuses the authenticated OkHttp client. Camera permission is requested only for Take photo; Photo Picker needs no storage permission.
+
+### Account profile API
+`GET /users/me` returns the authenticated account's id, displayName, nullable bio, email, roles and nullable createdAt. `PATCH /users/me` accepts `{ "displayName": "sid.recycler", "bio": "Paper and metal" }` and returns the updated profile. Identity always comes from the JWT. The name is trimmed and must contain 3–24 letters, digits, spaces, underscores or dots; the trimmed bio is limited to 500 characters. Updates use the existing Redis/IP rate-limit pattern (30 per minute).
+
+Existing names and membership timestamps are preserved. Accounts without a usable name display the email prefix. Only new nameless accounts receive sid. Old accounts lacking a recorded join date return null. Display names on existing listings come from the current profile.

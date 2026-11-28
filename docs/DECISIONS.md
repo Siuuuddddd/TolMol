@@ -183,3 +183,9 @@ Photo validation completed with backend build, Android assembleDebug and unit te
 - BrickTopBar provides a 48 dp outlined Back badge and display-font title. All pushed destinations use it; item details retain their actions through the same component. Discovery See all retains its local section BackHandler and gets the shared top bar.
 - BackNavigation delegates toolbar and system Back through the same pop operation. Publish intercepts Back for edited details or selected photos and offers Discard/Keep editing. A loading save/upload blocks departure through Back.
 - Added push/pop/root unit coverage. Android assembleDebug and unit tests passed.
+
+### Profile data — 2026-11-29
+- Users migration V7 adds nullable bio (500 characters). ProfileStore/ProfileService expose GET/PATCH /users/me using only JWT identity, trimming and validating editable names and bios. The existing Redis IP throttle limits updates to 30/minute.
+- Preserve all existing names and join dates. Read missing/blank/placeholder names as the email prefix. Set sid only when a fresh account has no provider/registration name. Unknown historic member dates remain null instead of inventing a date.
+- Existing listing seller names are read live through UserRepository.display, so profile updates apply to previous listings. No locality is available, so Android shows Shared while using the app without geocoding.
+- Backend build passed, including profile read/update, invalid names, oversized bio, JWT ownership and existing-listing display-name checks.
