@@ -1,5 +1,6 @@
 package com.tolmol.app.navigation
 
+import com.tolmol.app.core.ui.components.*
 import com.tolmol.app.core.ui.components.SteelBar
 import com.tolmol.app.core.ui.components.SteelSystemBars
 import com.tolmol.app.core.ui.theme.GameColors
@@ -35,6 +36,12 @@ enum class MarketplaceTab(val title: String) {
     DISCOVER("Home"), ACCOUNT("My TolMol"), SEARCH("Search"), ALERTS("Inbox"), LISTINGS("Selling"), BIDS("Bids"), CHAT("Chat"), DEALS("Deals"), WATCHLIST("Watchlist")
 }
 
+fun popMarketplaceStack(stack: MutableList<NavKey>): Boolean {
+    if(stack.size<=1) return false
+    stack.removeAt(stack.lastIndex)
+    return true
+}
+
 @Serializable data class Home(val tab: MarketplaceTab) : NavKey
 @Serializable data class AuctionRoute(val id: String, val category: String, val weight: String, val opening: String, val deadline: String) : NavKey
 @Serializable data object PublishRoute : NavKey
@@ -50,6 +57,7 @@ fun TolMolNavigation(auth: AuthViewModel = koinViewModel()) {
     var register by rememberSaveable { mutableStateOf(false) }
     var showForm by rememberSaveable { mutableStateOf(false) }
     val googleSignIn = rememberGoogleSignIn(auth)
+    var fromAccount by rememberSaveable { mutableStateOf(false) }
     var modeTab by rememberSaveable { mutableStateOf<MarketplaceTab?>(null) }
     val role = state.role
     val account = state.account
@@ -92,27 +100,46 @@ fun TolMolNavigation(auth: AuthViewModel = koinViewModel()) {
             role == null -> CircularProgressIndicator(Modifier.padding(24.dp))
             else -> key(account.id, role) {
                 val otherRole = account.roles.firstOrNull { it != role }
-                MarketplaceNavigation(account, role, otherRole?.let { next -> { modeTab=null; auth.select(next) } }, { modeTab=null; auth.logout() }, modeTab) { tab, next -> modeTab=tab; auth.select(next) }
+                MarketplaceNavigation(account, role, otherRole?.let { next -> { modeTab=null; fromAccount=false; auth.select(next) } }, { modeTab=null; fromAccount=false; auth.logout() }, modeTab,fromAccount) { tab, next, pushed -> modeTab=tab;fromAccount=pushed; auth.select(next) }
             }
         }
     }
 }
 
 @Composable
-private fun MarketplaceNavigation(account: Account, role: Role, changeRole: (() -> Unit)?, logout: () -> Unit, initialTab: MarketplaceTab?, changeMode: (MarketplaceTab, Role) -> Unit) {
-    val stack = rememberNavBackStack(Home(initialTab ?: if(role == Role.BUYER) MarketplaceTab.DISCOVER else MarketplaceTab.LISTINGS))
-    val back = { if (stack.size > 1) stack.removeAt(stack.lastIndex); Unit }
+private fun MarketplaceNavigation(account: Account, role: Role, changeRole: (() -> Unit)?, logout: () -> Unit, initialTab: MarketplaceTab?, fromAccount: Boolean, changeMode: (MarketplaceTab, Role, Boolean) -> Unit) {
+    val initial = Home(initialTab ?: if(role == Role.BUYER) MarketplaceTab.DISCOVER else MarketplaceTab.LISTINGS)
+    val stack = rememberNavBackStack(*if(fromAccount) arrayOf(Home(MarketplaceTab.ACCOUNT),initial) else arrayOf(initial))
+    val back = { popMarketplaceStack(stack); Unit }
+    val backNavigation=remember(stack) { BackNavigation(back) }
+    val requestBack = { backNavigation.back() }
+    BackHandler(stack.size>1,onBack=requestBack)
     var location by remember { mutableStateOf<Instant?>(null) }
     val navigate: (MarketplaceTab) -> Unit = { tab ->
-        if(tab==MarketplaceTab.LISTINGS && role==Role.BUYER && Role.SELLER in account.roles) changeMode(tab,Role.SELLER)
-        else if(tab in listOf(MarketplaceTab.DISCOVER,MarketplaceTab.SEARCH,MarketplaceTab.WATCHLIST) && role==Role.SELLER && Role.BUYER in account.roles) changeMode(tab,Role.BUYER)
+        if(tab==MarketplaceTab.LISTINGS && role==Role.BUYER && Role.SELLER in account.roles) changeMode(tab,Role.SELLER,false)
+        else if(tab in listOf(MarketplaceTab.DISCOVER,MarketplaceTab.SEARCH,MarketplaceTab.WATCHLIST) && role==Role.SELLER && Role.BUYER in account.roles) changeMode(tab,Role.BUYER,false)
         else { stack.clear(); stack.add(Home(tab)) }
+    }
+    val push: (MarketplaceTab) -> Unit = { tab ->
+        if(tab==MarketplaceTab.LISTINGS && role==Role.BUYER && Role.SELLER in account.roles) changeMode(tab,Role.SELLER,true)
+        else if(tab in listOf(MarketplaceTab.DISCOVER,MarketplaceTab.SEARCH,MarketplaceTab.WATCHLIST) && role==Role.SELLER && Role.BUYER in account.roles) changeMode(tab,Role.BUYER,true)
+        else stack.add(Home(tab))
     }
     Scaffold(bottomBar = {
         MarketplaceBottomBar((stack.firstOrNull() as? Home)?.tab ?: MarketplaceTab.DISCOVER,navigate)
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            if(stack.lastOrNull() !is AuctionRoute && (stack.lastOrNull() as? Home)?.tab != MarketplaceTab.ACCOUNT) {
+            if(stack.size>1 && stack.lastOrNull() !is AuctionRoute) {
+                val title=when(val destination=stack.lastOrNull()) {
+                    is Home -> destination.tab.title
+                    PublishRoute -> "Publish scrap"
+                    is OffersRoute -> "Offers received"
+                    is DealRoute -> "Pickup and settlement"
+                    is ChatRoute -> "Messages"
+                    else -> "Messages"
+                }
+                BrickTopBar(title,requestBack)
+            } else if(stack.size==1 && (stack.lastOrNull() as? Home)?.tab != MarketplaceTab.ACCOUNT) {
             SteelBar {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 if (stack.size > 1) TextButton(back) { Text("Back") }
@@ -125,17 +152,18 @@ private fun MarketplaceNavigation(account: Account, role: Role, changeRole: (() 
             }
             }
             LocationStatus(role, koinViewModel()) { location = it }
+            CompositionLocalProvider(LocalBackNavigation provides backNavigation) {
             NavDisplay(
                 backStack = stack,
                 modifier = Modifier.weight(1f),
-                onBack = back,
+                onBack = requestBack,
                 entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
                 entryProvider = entryProvider {
                     entry<Home> { route ->
                         when (route.tab) {
                             MarketplaceTab.DISCOVER -> if(role==Role.BUYER) DiscoveryScreen(koinViewModel(), location) { lot ->
                                 stack.add(AuctionRoute(lot.id, lot.category, lot.weight.toPlainString(), lot.startingRate.toPlainString(), lot.deadline))
-                            } else MyListingsScreen(koinViewModel(), {stack.add(PublishRoute)}, {navigate(MarketplaceTab.DEALS)}) {
+                            } else MyListingsScreen(koinViewModel(), {stack.add(PublishRoute)}, {push(MarketplaceTab.DEALS)}) {
                                 stack.add(OffersRoute(it.id,it.category,it.status,it.deadline))
                             }
                             MarketplaceTab.SEARCH, MarketplaceTab.WATCHLIST -> {
@@ -149,10 +177,10 @@ private fun MarketplaceNavigation(account: Account, role: Role, changeRole: (() 
                                     if(changeRole!=null) TextButton(changeRole) {Text("Switch to buying")}
                                 }
                             }
-                            MarketplaceTab.ACCOUNT -> MarketplaceAccountScreen(account,role,navigate,logout,
+                            MarketplaceTab.ACCOUNT -> MarketplaceAccountScreen(account,role,push,logout,
                                 publish={stack.add(PublishRoute)},changeRole=changeRole)
                             MarketplaceTab.BIDS -> MyBidsScreen(koinViewModel()) { stack.add(DealRoute(it)) }
-                            MarketplaceTab.LISTINGS -> MyListingsScreen(koinViewModel(), { stack.add(PublishRoute) }, {navigate(MarketplaceTab.DEALS)}) {
+                            MarketplaceTab.LISTINGS -> MyListingsScreen(koinViewModel(), { stack.add(PublishRoute) }, {push(MarketplaceTab.DEALS)}) {
                                 stack.add(OffersRoute(it.id, it.category, it.status, it.deadline))
                             }
                             MarketplaceTab.CHAT -> ConversationsScreen(koinViewModel(), account.id, null) { stack.add(ChatRoute(it.id)) }
@@ -164,8 +192,8 @@ private fun MarketplaceNavigation(account: Account, role: Role, changeRole: (() 
                         BiddingScreen(koinViewModel(), lot.id, lot.category, lot.weight, lot.opening, lot.deadline,
                             { stack.add(OpenChatRoute(lot.id)) },
                             { stack.add(DealRoute(lot.id)) }, details = koinViewModel(), recommendations = koinViewModel(),
-                            onBack = back, onSearch = {navigate(MarketplaceTab.SEARCH)},
-                            onWatchlist = {navigate(MarketplaceTab.WATCHLIST)},
+                            onBack = requestBack, onSearch = {navigate(MarketplaceTab.SEARCH)},
+                            onWatchlist = {push(MarketplaceTab.WATCHLIST)},
                             onRelatedLot = { next -> stack.add(AuctionRoute(next.id,next.category,next.weight.toPlainString(),next.startingRate.toPlainString(),next.deadline)) })
                     }
                     entry<PublishRoute> { PublishScreen(koinViewModel(), back) }
@@ -188,6 +216,7 @@ private fun MarketplaceNavigation(account: Account, role: Role, changeRole: (() 
                     entry<DealRoute> { DealScreen(koinViewModel(), it.id, account.id) }
                 },
             )
+            }
         }
     }
 }

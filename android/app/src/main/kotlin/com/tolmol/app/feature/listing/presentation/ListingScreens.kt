@@ -120,6 +120,16 @@ fun PublishScreen(vm: PublishViewModel, published: () -> Unit) {
     val submit = {
         if (valid) vm.publish(category, requireNotNull(kg), requireNotNull(opening), requireNotNull(duration),title,description)
     }
+    var discard by remember { mutableStateOf(false) }
+    val navigation=LocalBackNavigation.current
+    val dirty=title.isNotBlank() || description.isNotBlank() || weight.isNotBlank() || rate.isNotBlank() || hours!="24" || category!="OTHER" || vm.selected.isNotEmpty()
+    DisposableEffect(navigation,dirty,state.loading) {
+        navigation?.intercept=if(state.loading) ({}) else if(dirty) ({discard=true}) else null
+        onDispose {navigation?.intercept=null}
+    }
+    if(discard) com.tolmol.app.core.ui.components.PixelDialog(onDismissRequest={discard=false},title={Text("Discard changes?")},
+        confirmButton={TextButton({discard=false;navigation?.pop?.invoke()}) {Text("Discard")}},
+        dismissButton={TextButton({discard=false}) {Text("Keep editing")}})
     LaunchedEffect(state.value) { if (state.value != null) published() }
     Screen("Publish scrap") {
         if(!details) {
@@ -186,3 +196,4 @@ fun OffersScreen(vm: OffersViewModel, id: String, category: String, status: Stri
             dismissButton = { TextButton({ confirm = null }) { Text("Back") } })
     }
 }
+

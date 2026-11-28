@@ -177,3 +177,9 @@ Validation: assembleDebug and all 8 Android unit tests pass. Inspected buyer/dua
 - Photos appear in discovery, seller cards, detail pagers and deals. Existing bundled image keys/placeholders remain the fallback. Reused current fonts, palette, brick controls, footer, and navigation. No new photo reference images were attached, so the written layout was used.
 
 Photo validation completed with backend build, Android assembleDebug and unit tests (including upload retry regression). Local Compose smoke upload/read succeeded, and emulator checks confirmed gallery selection, previews, authenticated feed images and the two-photo detail pager/dots. The HTTP test verifies JWT, upload/read and response URLs; sanitizer tests cover signature/type, size, limit, EXIF removal and owner/buyer access.
+
+### Back navigation — 2026-11-29
+- Account shortcuts now push Home destinations. Bottom-navigation taps remain root switches. Cross-role account shortcuts rebuild an Account parent beneath the destination, so Back returns to My TolMol in the chosen mode.
+- BrickTopBar provides a 48 dp outlined Back badge and display-font title. All pushed destinations use it; item details retain their actions through the same component. Discovery See all retains its local section BackHandler and gets the shared top bar.
+- BackNavigation delegates toolbar and system Back through the same pop operation. Publish intercepts Back for edited details or selected photos and offers Discard/Keep editing. A loading save/upload blocks departure through Back.
+- Added push/pop/root unit coverage. Android assembleDebug and unit tests passed.

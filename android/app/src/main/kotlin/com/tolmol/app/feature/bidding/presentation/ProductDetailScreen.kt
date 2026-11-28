@@ -75,10 +75,7 @@ fun BiddingScreen(vm: BiddingViewModel, id: String, category: String, weight: St
         if(bidPending && !state.loading) {bidPending=false;if(state.error==null) showBid=false}
     }
     Column(Modifier.fillMaxSize()) {
-        SteelBar {
-            Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal=4.dp),verticalAlignment=Alignment.CenterVertically) {
-                IconButton(onBack) {NativeIcon(R.drawable.ic_ui_back,"Back")}
-                Text("Item",Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
+        BrickTopBar("Item",onBack) {
                 DetailToolbarButton(R.drawable.ic_ui_search,"Search",onSearch)
                 DetailToolbarButton(R.drawable.ic_ui_heart,"Watchlist",onWatchlist)
                 DetailToolbarButton(R.drawable.ic_ui_share,"Share") {
@@ -95,7 +92,6 @@ fun BiddingScreen(vm: BiddingViewModel, id: String, category: String, weight: St
                         DropdownMenuItem(text={Text("Copy listing ID")},onClick={menu=false;clipboard.setText(AnnotatedString(id))})
                     }
                 }
-            }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             if(detail.loading) SkeletonBrick(Modifier.fillMaxWidth())

@@ -81,8 +81,7 @@ fun DiscoveryScreen(vm: DiscoveryViewModel, location: Instant?, startSearch: Boo
             if(state.section!=null) {
                 Column {
                     Row(Modifier.padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically) {
-                        TextButton({vm.event(DiscoveryEvent.Section(null))}) {Text("Back")}
-                        Text(selected?.title ?: "Scrap lots",style=MaterialTheme.typography.headlineSmall)
+                        BrickTopBar(selected?.title ?: "Scrap lots",{vm.event(DiscoveryEvent.Section(null))})
                     }
                     if(state.error!=null) FeedError(state.error!!,vm::retry)
                     if(selected==null) FeedEmpty(vm::refresh,state.query.isNotEmpty() || state.category!=null)
