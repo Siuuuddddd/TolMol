@@ -15,6 +15,7 @@ class BackNavigation(val pop: () -> Unit) {
     var intercept: (() -> Unit)? = null
     fun back() { intercept?.invoke() ?: pop() }
 }
+val LocalPushedScreen = staticCompositionLocalOf { false }
 val LocalBackNavigation = staticCompositionLocalOf<BackNavigation?> { null }
 
 @Composable

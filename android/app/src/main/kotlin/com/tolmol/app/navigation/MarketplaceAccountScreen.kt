@@ -52,7 +52,7 @@ internal class AccountOverviewViewModel(private val discovery:DiscoveryUseCase,
 
 @Composable
 fun MarketplaceAccountScreen(account:Account?,role:Role,open:(MarketplaceTab)->Unit,logout:()->Unit,
-    publish:()->Unit,changeRole:(()->Unit)?) {
+    publish:()->Unit,changeRole:(()->Unit)?,displayName: String,openProfile: ()->Unit) {
     val discovery:DiscoveryUseCase=koinInject()
     val notifications:NotificationUseCase=koinInject()
     val factory=remember(discovery,notifications) {viewModelFactory {initializer {AccountOverviewViewModel(discovery,notifications)}}}
@@ -65,12 +65,12 @@ fun MarketplaceAccountScreen(account:Account?,role:Role,open:(MarketplaceTab)->U
             if(it is LiveUpdate.Event || it is LiveUpdate.Connected) vm.refresh(canBuy)
         }
     }
-    MyTolMolContent(account!=null,role,account?.roles.orEmpty(),state,open,logout,publish,changeRole,{vm.refresh(canBuy)})
+    MyTolMolContent(account!=null,role,account?.roles.orEmpty(),state,open,logout,publish,changeRole,{vm.refresh(canBuy)},displayName,openProfile)
 }
 
 @Composable
 internal fun MyTolMolContent(signedIn:Boolean,role:Role,roles:Set<Role>,state:AccountOverviewState,
-    open:(MarketplaceTab)->Unit,logout:()->Unit,publish:()->Unit,changeRole:(()->Unit)?,retry:()->Unit) {
+    open:(MarketplaceTab)->Unit,logout:()->Unit,publish:()->Unit,changeRole:(()->Unit)?,retry:()->Unit,displayName: String="sid",openProfile: ()->Unit={}) {
     Column(Modifier.fillMaxSize().background(GameColors.Cream)) {
         Row(Modifier.fillMaxWidth().heightIn(min=GameDimens.Toolbar).padding(horizontal=GameDimens.Margin),
             verticalAlignment=Alignment.CenterVertically) {
@@ -94,7 +94,8 @@ internal fun MyTolMolContent(signedIn:Boolean,role:Role,roles:Set<Role>,state:Ac
                 EmptyState("You are signed out","Sign in to see your account activity.")
             } else {
                 if(state.loading && state.watched==null) SkeletonBrick(Modifier.fillMaxWidth().height(88.dp))
-                else ProfileHeader("TolMol member")
+                else if(displayName.isBlank()) SkeletonBrick(Modifier.fillMaxWidth().height(88.dp))
+                else ProfileHeader(displayName,onClick=openProfile)
                 SectionTitle("Your updates")
                 if(state.error!=null) BrickCard(Modifier.fillMaxWidth()) {
                     Text(state.error,style=MaterialTheme.typography.bodySmall,color=GameColors.RedShadow)

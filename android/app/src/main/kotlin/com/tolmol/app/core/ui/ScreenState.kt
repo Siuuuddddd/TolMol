@@ -38,7 +38,7 @@ abstract class ScreenViewModel<T> : ViewModel() {
 fun Screen(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedPixelText(title, style = MaterialTheme.typography.headlineSmall)
+        if(!LocalPushedScreen.current) OutlinedPixelText(title, style = MaterialTheme.typography.headlineSmall)
         content()
         BrickWallFooter(Modifier.fillMaxWidth())
     }

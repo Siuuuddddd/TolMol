@@ -60,7 +60,7 @@ import org.koin.dsl.module
 import retrofit2.Retrofit
 
 val appModule = module {
-    includes(networkModule)
+    includes(networkModule,com.tolmol.app.feature.profile.data.profileModule)
     singleOf(::SessionStore)
     singleOf(::LiveSocket)
 

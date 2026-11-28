@@ -20,10 +20,10 @@ import androidx.compose.ui.unit.*
 import com.tolmol.app.core.ui.theme.*
 import com.tolmol.app.core.ui.NativeIcon
 
-enum class BrickTone { Red, Blue, Yellow }
-private fun BrickTone.fill()=when(this){BrickTone.Red->GameColors.Red;BrickTone.Blue->GameColors.Blue;BrickTone.Yellow->GameColors.Yellow}
-private fun BrickTone.shade()=when(this){BrickTone.Red->GameColors.RedShadow;BrickTone.Blue->GameColors.BlueShadow;BrickTone.Yellow->GameColors.YellowShadow}
-private fun BrickTone.ink()=if(this==BrickTone.Yellow) GameColors.Navy else GameColors.Paper
+enum class BrickTone { Red, Blue, Yellow, Outline }
+private fun BrickTone.fill()=when(this){BrickTone.Red->GameColors.Red;BrickTone.Blue->GameColors.Blue;BrickTone.Yellow->GameColors.Yellow;BrickTone.Outline->GameColors.Paper}
+private fun BrickTone.shade()=when(this){BrickTone.Red->GameColors.RedShadow;BrickTone.Blue->GameColors.BlueShadow;BrickTone.Yellow->GameColors.YellowShadow;BrickTone.Outline->GameColors.Navy}
+private fun BrickTone.ink()=if(this==BrickTone.Yellow || this==BrickTone.Outline) GameColors.Navy else GameColors.Paper
 
 private fun DrawScope.brick(fill:Color,stud:Color=fill,pressed:Boolean=false,enabled:Boolean=true) {
     val edge=GameDimens.Border.toPx(); val shadow=GameDimens.Shadow.toPx()
