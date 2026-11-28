@@ -206,8 +206,8 @@ fun BiddingScreen(vm: BiddingViewModel, id: String, category: String, weight: St
 
 @Composable
 private fun DetailToolbarButton(icon: Int,label: String,click: ()->Unit) {
-    IconButton(click,Modifier.padding(2.dp).size(40.dp).background(GameColors.Tile,CircleShape),
-        colors=IconButtonDefaults.iconButtonColors(contentColor=GameColors.Yellow)) {NativeIcon(icon,label)}
+    IconButton(click,Modifier.padding(2.dp).size(40.dp),
+        colors=IconButtonDefaults.iconButtonColors(containerColor=GameColors.Cream,contentColor=GameColors.Navy)) {NativeIcon(icon,label)}
 }
 @Composable
 private fun DetailFact(label: String,value: String) {
