@@ -63,7 +63,7 @@ fun BiddingScreen(vm: BiddingViewModel, id: String, category: String, weight: St
     val currentRate=auction?.highest ?: lot?.startingRate ?: opening.toBigDecimal()
     val kilograms=lot?.weight ?: weight.toBigDecimal()
     val isOpen=auction?.status=="OPEN" && now.isBefore(end)
-    val title=lot?.title ?: category
+    val title=com.tolmol.app.core.common.scrapDisplayName(lot?.title,category)
     val member=lot?.sellerMemberSince?.let { value -> runCatching {
         DateTimeFormatter.ofPattern("MMM yyyy",Locale.ENGLISH).withZone(ZoneOffset.UTC).format(Instant.parse(value))
     }.getOrNull() }
@@ -81,7 +81,7 @@ fun BiddingScreen(vm: BiddingViewModel, id: String, category: String, weight: St
                 DetailToolbarButton(R.drawable.ic_ui_share,"Share") {
                     val share=Intent(Intent.ACTION_SEND).apply {
                         type="text/plain"
-                        putExtra(Intent.EXTRA_TEXT,"$title\nTolMol · ₹${currentRate.stripTrailingZeros().toPlainString()}/kg · ${kilograms.stripTrailingZeros().toPlainString()} kg\nListing: $id")
+                        putExtra(Intent.EXTRA_TEXT,"$title\nTolMol · ₹${currentRate.stripTrailingZeros().toPlainString()}/kg · ${kilograms.stripTrailingZeros().toPlainString()} kg")
                     }
                     context.startActivity(Intent.createChooser(share,"Share scrap lot"))
                 }
@@ -89,7 +89,7 @@ fun BiddingScreen(vm: BiddingViewModel, id: String, category: String, weight: St
                     DetailToolbarButton(R.drawable.ic_ui_more,"More options") {menu=true}
                     DropdownMenu(menu,{menu=false}) {
                         DropdownMenuItem(text={Text("Full description")},onClick={menu=false;description=true})
-                        DropdownMenuItem(text={Text("Copy listing ID")},onClick={menu=false;clipboard.setText(AnnotatedString(id))})
+                        DropdownMenuItem(text={Text("Copy item name")},onClick={menu=false;clipboard.setText(AnnotatedString(title))})
                     }
                 }
         }
@@ -148,11 +148,11 @@ fun BiddingScreen(vm: BiddingViewModel, id: String, category: String, weight: St
                     }
                 }
                 OutlinedPixelText("Item specifics")
-                DetailFact("Category",(lot?.category ?: category).lowercase().replaceFirstChar {it.titlecase()})
+                DetailFact("Category",ScrapCategory.of(lot?.category ?: category).label)
                 DetailFact("Quantity","1 scrap lot")
                 DetailFact("Weight","${kilograms.stripTrailingZeros().toPlainString()} kg")
                 DetailFact("Status",auction?.status?.label() ?: "Loading…")
-                DetailFact("Item number",id.take(8))
+                DetailFact("Item",title)
                 DetailLink("See full description") {description=true}
                 OutlinedPixelText("Product details")
                 DetailLink("See product details") {productInfo=true}
@@ -200,7 +200,7 @@ fun BiddingScreen(vm: BiddingViewModel, id: String, category: String, weight: St
         title={Text(if(description) "Full description" else "Product details")},
         text={Column(Modifier.heightIn(max=400.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             if(description) Text(lot?.description?.ifBlank {"Inspect the lot and confirm its condition at pickup."} ?: "Details are still loading. Please retry.")
-            else {Text(title);Text("Listing ID: $id");Text("Estimated weight: $kilograms kg");Text("Opening rate: ₹$opening/kg");Text("Pickup details are available to deal participants after an offer is accepted.")}
+            else {Text(title);Text("Estimated weight: $kilograms kg");Text("Opening rate: ₹$opening/kg");Text("Pickup details are available to deal participants after an offer is accepted.")}
         }},confirmButton={TextButton({description=false;productInfo=false}) {Text("Done")}})
 }
 

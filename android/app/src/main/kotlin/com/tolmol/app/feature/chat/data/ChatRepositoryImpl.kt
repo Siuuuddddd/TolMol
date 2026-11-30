@@ -17,7 +17,7 @@ class ChatRepositoryImpl(private val api: ChatApi, private val socket: LiveSocke
     }
 
     private fun ConversationDto.toDomain() = Conversation(id, listing, buyer, seller, writable,counterpartName,
-        lot?.let {ChatLot(it.id,it.title,it.category,it.startingRate.content,it.status,it.deadline,it.weight.content,it.imageKey,it.coverPhotoUrl)},
+        lot?.let {ChatLot(it.id,com.tolmol.app.core.common.scrapDisplayName(it.title,it.category),it.category,it.startingRate.content,it.status,it.deadline,it.weight.content,it.imageKey,it.coverPhotoUrl)},
         lastMessage?.toDomain(),canViewDeal)
     private fun MessageDto.toDomain() = Message(id, threadId, sender, body, sentAt)
 

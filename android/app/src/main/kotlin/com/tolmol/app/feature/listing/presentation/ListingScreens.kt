@@ -176,7 +176,7 @@ fun OffersScreen(vm: OffersViewModel, id: String, category: String, status: Stri
     var confirm by remember { mutableStateOf<Offer?>(null) }
     LaunchedEffect(vm, id) { vm.refresh(id) }
     val open = status == "OPEN" && !vm.awarded && Instant.now().isBefore(Instant.parse(deadline))
-    Screen(category) {
+    Screen(com.tolmol.app.core.common.scrapDisplayName(null,category)) {
         if (chat != null) OutlinedButton(chat) { Text("Conversations") }
         if (deal != null && !open && status != "EXPIRED") OutlinedButton(deal) { Text("Pickup deal") }
         ScreenFeedback(state) { vm.refresh(id) }

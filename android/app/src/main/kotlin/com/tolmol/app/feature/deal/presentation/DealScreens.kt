@@ -50,7 +50,7 @@ fun DealsScreen(vm: DealsViewModel, user: String, seller: Boolean, open: (String
         if (items?.isEmpty() == true) EmptyState("No deals yet", "Awarded lots appear here.")
         for (item in items.orEmpty()) {
             ScrapImage(item.imageKey,item.category,Modifier.fillMaxWidth().height(160.dp),item.coverPhotoUrl)
-            RowCard(item.state.name.label(), "Lot ${item.listing.take(8)} · ₹${item.rate.toPlainString()}/kg") { open(item.listing) }
+            RowCard(item.state.name.label(), "Scrap collection · ₹${item.rate.toPlainString()}/kg") { open(item.listing) }
         }
     }
 }
@@ -79,7 +79,7 @@ fun DealScreen(vm: DealViewModel, id: String, user: String, messages:(()->Unit)?
             Text("Estimated weight: ${deal.estimatedWeight.toPlainString()} kg")
             deal.actualWeight?.let { Text("Measured weight: ${it.toPlainString()} kg") }
             deal.amount?.let { Text("Settlement total: ₹${it.toPlainString()}") }
-            deal.relisted?.let { Text("Replacement listing: $it") }
+            deal.relisted?.let { Text("This scrap has been relisted.") }
             }
             val inspecting = deal.state == DealState.PENDING_PICKUP && deal.actualWeight == null && deal.buyer == user
             val disputing = deal.state == DealState.WEIGHT_DISPUTE
